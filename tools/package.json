@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "esbuild": "0.25.12",
+    "fengari": "0.1.5"
+  }
+}

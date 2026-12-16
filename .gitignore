@@ -44,3 +44,4 @@
 **/bin/
 **/obj/
 **/node_modules/
+!/tools/Build-Help.ps1

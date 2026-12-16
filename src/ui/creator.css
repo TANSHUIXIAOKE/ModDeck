@@ -1,0 +1,43 @@
+.creatorHome{max-width:1020px;margin:0 auto}
+.ideaHero{border:1px solid #383448;border-radius:20px;padding:clamp(22px,3.2vw,50px);background:radial-gradient(ellipse at 85% -12%,#7151cd54,transparent 58%),linear-gradient(126deg,#1b192a,#191a25 80%)}
+.ideaHero>.row:first-child{font-weight:600}.ideaHero .picker{background:#171725c7;font-weight:400}
+.ideaHero h2{font-size:clamp(24px,2.1vw,34px);margin:24px 0 0;letter-spacing:.5px}
+.ideaHero>p{font-size:14px;margin:8px 0 22px}
+.ideaBox{background:#11121bbf;border:1px solid #444157;border-radius:14px;padding:13px 16px;transition:border-color .2s}
+.ideaBox:focus-within{border-color:#af91ff;box-shadow:0 0 0 3px #9474ef14}
+.ideaBox textarea{width:100%;height:88px;font:15px/1.7 'Segoe UI','Microsoft YaHei UI';margin:0 0 10px;outline:none;border:none;resize:vertical;color:#eeeefa;background:transparent}
+.ideaBox textarea::placeholder{color:#8c8da5}
+.scout,.offline,.projectLabel span:not(.pill),.projectLine span,.projectHeading span,.creatorNote{font-size:12px;color:#a4a4bb;font-weight:400}
+.scout{gap:5px;cursor:pointer}.scout input{width:14px;height:14px}
+.offline{margin-top:22px}.offline span{color:#84869f}.offline button{border-radius:18px;color:#cdc9e6;border-color:#414054;background:#2d294187}.offline svg{color:#b8a2ff}.offline button:hover{background:#403957}
+.creatorNote{line-height:1.75;margin-top:11px;overflow-wrap:anywhere;user-select:text}
+.projectLabel{margin:26px 0 12px}.projectLine{width:100%;height:58px;text-align:left;margin-bottom:8px;gap:19px;background:#191a24}
+.projectLine b,.projectHeading b,.projectHeading span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.projectHeading{min-width:0}.projectHeading b{font-size:16px}.projectHeading span{margin-top:2px}.creatorBar .icon{height:32px;width:32px}
+.creatorDesk{display:grid;grid-template-columns:minmax(0,1fr) clamp(298px,31vw,440px);gap:16px;margin-top:16px;height:calc(100vh - 175px);min-height:425px}
+.talkPane,.miniPanel,.draftFooter{border:1px solid #30303f;background:#191a24;border-radius:15px;min-width:0}
+.talkPane{display:flex;flex-direction:column;min-height:0;padding:0 18px 14px}
+.talkPane #workChat{padding:22px 7px 0;margin-bottom:10px}
+.talkPane .response,.talkPane .askbox{font-size:14px}
+.talkPane .askbox{margin-left:auto;max-width:88%;width:fit-content}
+.talkPane .response{line-height:1.85;margin:15px 4px 28px}
+.talkPane .ideaBox{padding:9px 11px}.talkPane .ideaBox textarea{height:64px;max-height:140px;font-size:14px}
+.talkPane .ideaBox button{font-size:12px;height:31px}.talkPane .ideaBox>.row,.talkPane .ideaBox .row{gap:5px}
+.talkPane .creatorNote{font-size:11px;margin:8px 2px 0}.draftFooter{padding:16px;background:#262338;border-color:#4c4270}
+.draftFooter p{margin:4px 0 12px}.draftFooter button,.miniPanel button{font-size:12px;height:33px;padding:0 10px}.draftFooter .row,.miniPanel .row{gap:6px}
+.projectAside{overflow-y:auto;min-height:0;padding-right:4px}
+.miniPanel{padding:18px;margin-bottom:12px;overflow-wrap:anywhere}
+.miniPanel p,.miniPanel details{font-size:12px;line-height:1.75}.miniPanel h3{font-size:14px}.miniPanel h4{margin:13px 0 -6px;font-size:13px}
+.miniPanel h3 svg,.miniPanel .ghost svg{color:#ac94f6}.miniPanel summary{cursor:pointer;color:#c3b7eb;padding:5px 0}
+.miniPanel details .trail{white-space:pre-wrap;color:#c1c3cf;user-select:text;font:12px/1.8 Consolas,'Microsoft YaHei UI';margin:5px 0 8px}
+.trialBox{background:#13141e;border-radius:10px;padding:11px 13px;margin:11px 0 13px;font-size:13px}
+.trialBox p{margin:0;color:#9696ae}.trialBox .row{align-items:flex-start}.trialBox .row svg{margin-top:2px}.focusPanel{border-color:#483f69;background:linear-gradient(157deg,#242137,#1a1b26 55%)}
+.sourceItem{border-top:1px solid #343443;padding-top:13px;margin-top:13px;font-size:13px}
+.running{margin:14px 0;color:#bbabff;font-size:13px}
+.running svg{animation:rotating 1.3s linear infinite}
+.filelist details{margin:6px 0}.filelist summary{padding:7px;cursor:pointer;overflow-wrap:anywhere;font:12px/1.6 Consolas,'Microsoft YaHei UI';color:#ad9be0}
+.filelist details button{padding-left:18px}.talkPane>.ghost{align-self:flex-start;margin-bottom:6px}
+.projectAside details>summary{cursor:pointer}.miniPanel .trialBox+.trialBox{margin-top:8px}
+@keyframes rotating{to{transform:rotate(360deg)}}
+@media(max-width:1120px){.talkPane{padding:0 10px 10px}.creatorDesk{gap:10px;grid-template-columns:minmax(0,1fr) 272px}.miniPanel,.draftFooter{padding:12px}.draftFooter button{padding:0 7px}.ideaBox .row{gap:4px}.creatorBar button{font-size:12px;padding:0 8px}}
+@media(max-height:740px){.creatorDesk{height:calc(100vh - 149px)}.ideaHero{padding:18px 24px}.ideaHero h2{margin-top:10px}.ideaHero>p{margin-bottom:12px}.ideaBox textarea{height:55px}.offline{margin-top:12px}.talkPane .ideaBox textarea{height:40px}.talkPane #workChat{padding-top:13px}}

@@ -1,0 +1,27 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const ctx=vm.createContext({})
+vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../src/ui/quick.js'),'utf8'),ctx)
+let n=0
+function check(ok,name){assert.ok(ok,name);console.log("PASS",name);n++}
+const file=(id,extra={})=>({fileId:id,scan:'VERIFIED',category:1,size:4000,ext:'zip',...extra})
+const game='2054970'
+const mod=(modId,extra={})=>({modId,name:'Test '+modId,main:modId===100,files:[file(modId*10)],...extra})
+const main=mod(100),dep=mod(8),optional=mod(300,{optional:true})
+const select=(nodes,packs=[],ready=false,manual=null,warnings=[])=>ctx.quickSelection({game,nodes,warnings},packs,ready,manual)
+const cache={game,mod:100,cached:true,file:1000}
+check(select([optional,dep,main]).missing.join(',')==='80,1000','required files in order only')
+check(select([optional,dep,main],[],true).files.join(',')==='1000','detected framework skipped')
+check(select([main],[cache]).missing.length===0,'reuse cache')
+check(select([main],[{...cache,game:'unknown'}]).missing.length===1,'cache scoped to game')
+check(select([main],[{...cache,installed:true}]).manage,'already installed')
+check(select([main],[{...cache,cached:false}]).missing.length===0,'do not requeue existing pending job')
+const ambiguous=mod(100,{files:[file(1000),file(2000)]})
+check(select([ambiguous]).reason,'no guessing versions')
+check(select([ambiguous],[],false,new Map([[100,2000]])).missing[0]===2000,'honor chosen file')
+check(select([ambiguous],[cache]).files[0]===1000,'reuse only one previously downloaded main file')
+check(select([main],[],false,null,['DLC']).reason,'warnings require review')
+check(select([mod(100,{files:[file(999,{scan:'UNKNOWN'})]})]).reason,'unscanned blocked')
+check(select([dep,main],[],false,new Map([[100,1000]])).reason,'no silent missing dependency')
+check(select([mod(0,{external:true}),main]).reason,'no unreviewed external prerequisite')
+check(select([]).reason,'no hidden or absent main')
+console.log(n+' checks passed')

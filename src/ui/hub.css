@@ -1,0 +1,76 @@
+[hidden]{display:none!important}
+.navBreak{height:1px;background:#ffffff10;margin:7px 11px}
+.quickStatus{margin:0 0 1px 24px;border-left:1px solid #514369;padding-left:12px}
+.quickStatus button{border:none;background:none;width:100%;height:30px;color:#b3b1c9;justify-content:space-between;padding:0 7px;font-size:12px}
+.quickStatus button:hover,.recent button.here{background:#9d78fa12;color:#c1aaff}
+.quickStatus b{padding:1px 7px;border-radius:8px;background:#8d68fa2b;color:#c7b4ff;font-size:11px}
+.headtitle h1{white-space:nowrap}.headtitle{min-width:max-content}
+.hubGame{max-width:clamp(185px,22vw,350px);padding:0 10px;flex-shrink:1;min-width:105px}
+.hubGame select{width:100%;text-overflow:ellipsis;max-width:none}
+.hubTools{gap:3px}.hubTools .ghost{padding:0 8px;color:#bfb9d5}
+#hub{margin:0 var(--space) 18px;flex-shrink:0}
+.hubTabs,.settingsTabs{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 0 10px;border-bottom:1px solid #ffffff14}
+.hubTabs .tabs,.settingsTabs{gap:clamp(16px,1.9vw,36px)}
+.hubTabs .tabs button,.settingsTabs button{height:36px}
+.hubTabs .tabs button.active:after,.settingsTabs button.active:after{width:100%;bottom:-11px}
+.hubTabs .tabs .active small{background:#9978ff30;color:#d3c5ff}
+.hubTabs .row button{height:35px;padding:0 11px}
+.hubSearch{margin:0;padding:17px 20px;background:linear-gradient(120deg,#1f1e2f,#191a24)}
+.hubSearch #searchform{height:46px}
+.hubSearch .catalog-bar{border-top:1px solid #ffffff0a;padding-top:12px;margin-top:12px}
+.hubSearch .catalog-picker{height:32px;background:#151620}
+.hubSearch .hints{margin-top:10px}
+.modActions .primary,.taskButtons .primary{font-size:13px}
+.taskPane .queueHint{margin-bottom:10px;gap:6px}
+.queueHint p{flex:1;margin:0;min-width:310px;font-size:12px}
+.taskPane .queueTools{justify-content:flex-end;gap:6px}
+.taskPane .queueTools button{font-size:12px}
+.hubGame select{min-width:0}
+.hubGame .icon.fallback{display:flex;align-items:center;justify-content:center}
+.hubGame .icon.fallback svg{width:18px}
+.taskPane .taskRows>.taskRow{gap:13px;align-items:center;flex-wrap:wrap;padding:16px 18px}
+.taskRows .taskRow>.grow{min-width:150px;flex:1}
+.taskRows .taskButtons{margin-left:auto;gap:7px;flex-wrap:wrap}
+.taskButtons .primary{min-width:106px}
+.taskRows .taskRow:hover{background:#ffffff04}
+.taskRows .line>.pill{flex-shrink:0}
+.manageHead{margin:2px 0 14px}
+.rulesPanel{margin-top:20px;border:1px solid #30313f;border-radius:12px;background:#191a23}
+.rulesPanel summary{display:flex;align-items:center;gap:10px;padding:15px 18px;font-size:13px;font-weight:600;color:#c1c1d3;cursor:pointer}
+.rulesPanel summary svg:first-child{color:#ac94f6}
+.rulesPanel summary svg:last-child{margin-left:auto}
+.rulesPanel[open] summary svg:last-child{transform:rotate(180deg)}
+.rulesPanel .rule{margin:0;padding:5px 18px 12px;border:0;background:none}
+.rulesPanel .rule h3{display:none}
+.settingsTabs{justify-content:flex-start}.settingsTabs button.active:after{width:100%}
+.depHeading{margin:20px 0 10px;font-size:14px}
+.requirement{padding:8px 0;border-top:1px solid #ffffff10;overflow-wrap:anywhere}
+.requirement p{margin:0}
+@media(max-width:1160px){
+ header:has(.hubGame){gap:8px}
+ header:has(.hubGame) .headtitle h1{font-size:21px}
+ .hubTools .ghost{padding:0 6px;gap:5px;font-size:12px}
+ .hubGame{max-width:175px;gap:6px;font-size:13px}
+ .hubTabs .tabs{gap:16px}.hubTabs .tabs button{gap:6px;font-size:14px}
+ .hubTabs .row button{font-size:12px;padding:0 9px;gap:5px}
+ .taskPane .taskRows>.taskRow{gap:9px;padding:12px}
+ .taskButtons button{font-size:12px;padding:0 6px}
+ .taskPane .taskRow .icon{width:30px;height:30px}
+ .taskButtons .primary{min-width:98px}
+}
+@media(max-width:990px){
+ header:has(.hubGame) .win{margin-left:0;padding-left:6px}
+ .hubTabs .tabs{gap:13px}.hubTabs .row{gap:6px}
+ .hubTabs .tabs button{font-size:13px}
+ .hubGame{max-width:183px}.hubGame .icon{display:none}.hubSearch{padding:12px}
+ .hubSearch .catalog-picker{padding:0 6px;gap:4px}
+ .hubSearch .catalog-picker>span{font-size:11px}
+ .taskPane .taskRow>.pill{display:none}
+}
+@media(max-height:700px){
+ #hub{margin-bottom:12px}
+ .hubSearch .hints{display:none}.hubSearch{padding:12px}
+ .hubSearch .catalog-bar{border:none;padding-top:0}
+ .recent{display:none}
+ .quickStatus button{height:26px}
+}

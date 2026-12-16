@@ -1,0 +1,42 @@
+<Window x:Class="ModDeck.Gate" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="468" SizeToContent="Height" Title="ModDeck" WindowStartupLocation="CenterScreen" ResizeMode="NoResize" WindowStyle="None" Background="#171820" Foreground="White" FontFamily="Segoe UI, Microsoft YaHei UI">
+ <Window.Resources>
+   <Style TargetType="PasswordBox">
+    <Setter Property="Background" Value="#111219"/><Setter Property="Foreground" Value="#F7F7FF"/><Setter Property="BorderBrush" Value="#494856"/>
+    <Setter Property="CaretBrush" Value="White"/><Setter Property="FontSize" Value="16"/><Setter Property="Height" Value="42"/><Setter Property="MaxLength" Value="128"/>
+    <Setter Property="Padding" Value="12,8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="PasswordBox">
+      <Border x:Name="bg" CornerRadius="8" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Background="{TemplateBinding Background}">
+      <ScrollViewer x:Name="PART_ContentHost"/></Border>
+      <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="bg" Property="BorderBrush" Value="#B29AFF"/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+   </Style>
+   <Style TargetType="Button"><Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="#7955E9"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border Background="{TemplateBinding Background}" CornerRadius="9"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+     <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value="0.83"/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+   </Style>
+ </Window.Resources>
+ <Border BorderBrush="#383946" BorderThickness="1">
+ <StackPanel Margin="36,27,36,32">
+   <Grid Background="Transparent" MouseLeftButtonDown="MoveGate">
+    <StackPanel Orientation="Horizontal">
+     <Path Fill="#AA8AFF" Data="M 1,8 L 15,1 L 29,8 L 15,16 Z M 1,11 L 14,18 L 14,32 L 1,25 Z M 16,18 L 29,11 L 29,25 L 16,32 Z" Margin="0,4,10,0"/>
+     <TextBlock FontWeight="Bold" FontSize="25">Mod<Run Foreground="#B89BFF">Deck</Run></TextBlock>
+    </StackPanel>
+    <Button IsCancel="True" HorizontalAlignment="Right" Background="Transparent" FontSize="21" Width="32" Content="×" Click="Cancel"/>
+   </Grid>
+   <TextBlock x:Name="Heading" FontSize="22" FontWeight="SemiBold" Margin="0,27,0,9"/>
+   <TextBlock x:Name="Hint" TextWrapping="Wrap" Foreground="#AFB0C2" FontSize="13" LineHeight="22" Margin="0,0,0,20"/>
+   <TextBlock x:Name="FirstLabel" Margin="0,0,0,8" Foreground="#CDCDE0">应用口令</TextBlock>
+   <PasswordBox x:Name="First"/>
+   <StackPanel x:Name="NewBlock" Visibility="Collapsed">
+     <TextBlock Margin="0,14,0,8" Foreground="#CDCDE0">新口令 · 至少 6 位</TextBlock>
+     <PasswordBox x:Name="Replacement"/>
+   </StackPanel>
+   <StackPanel x:Name="ConfirmBlock"><TextBlock Margin="0,14,0,8" Foreground="#CDCDE0">再次输入</TextBlock><PasswordBox x:Name="Again"/></StackPanel>
+   <Button x:Name="SwitchMode" Height="29" HorizontalAlignment="Right" Background="Transparent" Foreground="#BAA3FF" Margin="0,6,0,0" Content="修改口令" Click="ToggleMode"/>
+   <TextBlock x:Name="Error" TextWrapping="Wrap" Foreground="#FFB98E" Margin="0,10,0,12"/>
+   <Button x:Name="Go" FontWeight="SemiBold" FontSize="15" Height="44" IsDefault="True" Click="Unlock"/>
+   <TextBlock x:Name="Privacy" Margin="0,16,0,0" FontSize="12" Foreground="#9293A8" HorizontalAlignment="Center">当前 Windows 账户专用　·　闲置 5 分钟自动锁定</TextBlock>
+ </StackPanel>
+ </Border>
+</Window>
