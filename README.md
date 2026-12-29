@@ -10,11 +10,11 @@ Windows 上的游戏模组管理器。选好游戏后，可以在一个窗口里
 
 ## 视频导览
 
-**[下载完整导览（2 分 36 秒，720p，25.3 MB）](https://raw.githubusercontent.com/TANSHUIXIAOKE/ModDeck/video-guide/docs/video/ModDeck-tour-720p.mp4)**　·　[章节时间轴与中文字幕](https://github.com/TANSHUIXIAOKE/ModDeck/tree/video-guide/docs/video)
+**[在 B 站观看 1080p 完整版](https://www.bilibili.com/video/BV1982MzmE2L/)**　·　**[下载完整导览（2 分 36 秒，720p，25.3 MB）](https://raw.githubusercontent.com/TANSHUIXIAOKE/ModDeck/video-guide/docs/video/ModDeck-tour-720p.mp4)**　·　[章节时间轴与中文字幕](https://github.com/TANSHUIXIAOKE/ModDeck/tree/video-guide/docs/video)
 
 以《龙之信条 2》为例，演示逛热门榜、粘贴 N 站链接自动切换游戏、向 AI 描述需求、检查前置和隔离试装。视频为 **2.0.1 功能预览**，使用演示库、模拟榜单与模型回复。当前公开测试版 1.8.0 的部分功能和界面与视频不同。
 
-[![ModDeck 完整导览，点击下载 MP4](https://raw.githubusercontent.com/TANSHUIXIAOKE/ModDeck/video-guide/docs/video/cover.png)](https://raw.githubusercontent.com/TANSHUIXIAOKE/ModDeck/video-guide/docs/video/ModDeck-tour-720p.mp4)
+[![ModDeck 完整导览，点击在 B 站观看](https://raw.githubusercontent.com/TANSHUIXIAOKE/ModDeck/video-guide/docs/video/cover.png)](https://www.bilibili.com/video/BV1982MzmE2L/)
 
 ## 第一次使用
 
