@@ -1,10 +1,12 @@
-ModDeck 2.0.1  |  Windows x64 轻量试用版
+ModDeck 2.0.1  |  Windows x64 试用版
 个人兴趣项目，由 AI 辅助开发。
 项目主页 https://github.com/TANSHUIXIAOKE/ModDeck
 双击同目录的「帮助与使用说明书.html」可离线阅读图文手册和排查指南。
 视频导览 https://www.bilibili.com/video/BV1982MzmE2L/
 
-运行前请确认已安装 .NET 8 桌面运行时 x64 和 WebView2。
+完整版（full）已内置 .NET 10，无需另装 .NET。轻量版（net8）依赖 .NET 8 桌面运行时 x64。
+先双击 ModDeck.exe。仅当系统缺少 WebView2 时，才需要联网运行完整版内的
+「可选组件\MicrosoftEdgeWebview2Setup.exe」，安装完成后再次打开 ModDeck。
 从旧版升级请先退出旧版，保留原数据目录，将新包完整解压到空文件夹。
 在原 Windows 账户中用原口令解锁，核对已安装列表后再更新快捷方式。
 
@@ -50,7 +52,7 @@ ModDeck 2.0.1  |  Windows x64 轻量试用版
 • 在「已安装」中可以停用或卸载。移除应用前，请先卸载由它管理的模组，保留管理记录直到操作完成。
 
 常见问题
-• 若缺少 .NET 8，请选择 .NET Desktop Runtime 8.0 下的 Windows x64。
+• 若使用轻量版并缺少 .NET 8，请选择 .NET Desktop Runtime 8.0 下的 Windows x64。
   https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0
 • 若缺少 WebView2，可以从微软官网下载。
   微软官方页面 https://developer.microsoft.com/microsoft-edge/webview2/

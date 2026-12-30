@@ -8,11 +8,13 @@
 
 ### 下载后找不到 ModDeck.exe
 
-在 [GitHub 2.0.1 发布页](https://github.com/TANSHUIXIAOKE/ModDeck/releases/tag/v2.0.1)展开 **Assets**，选择 `ModDeck-2.0.1-win-x64-net8.zip`。名为 Source code 的压缩包用于自行编译。完整解压后进入 ModDeck 文件夹，保留程序旁边的 DLL 和 runtimes 等子目录。
+在 [GitHub 2.0.1 发布页](https://github.com/TANSHUIXIAOKE/ModDeck/releases/tag/v2.0.1)展开 **Assets**，推荐选择 `ModDeck-2.0.1-win-x64-full.zip`。名为 Source code 的压缩包用于自行编译。完整解压后进入 ModDeck 文件夹，保留程序旁边的 DLL 和 runtimes 等子目录。
 
 ### 启动空白，或提示缺少 WebView2
 
-确认系统为 Windows x64，先重新完整解压。2.0.1 轻量包依赖 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0)，请在微软页面选择 **.NET Desktop Runtime 8.0** 下的 Windows x64。若缺少 WebView2，可使用[微软 WebView2 页面](https://developer.microsoft.com/microsoft-edge/webview2/)。安装后重开程序。测试版未经代码签名。遇到安全提示请核对来源和校验值，无法确认时停止运行，保留系统防护。
+确认系统为 Windows x64，先完整解压。若提示缺少 WebView2，请退出程序，联网运行完整版内的 `可选组件\MicrosoftEdgeWebview2Setup.exe`，也可从[微软官网](https://developer.microsoft.com/microsoft-edge/webview2/)获取 WebView2 运行时。安装后重开程序。已装好 WebView2 时无需运行安装器。
+
+如果提示缺少 .NET，请核对所用快捷方式。完整版自带 .NET 10。轻量版需要 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0)。测试版未经代码签名，遇到安全提示请核对来源和校验值，无法确认时停止运行，保留系统防护。
 
 ### 窗口自动关了，或者忘记了口令
 

@@ -6,9 +6,11 @@ Windows 上的游戏模组管理器。选好游戏后，可以在一个窗口里
 
 **个人兴趣项目，由 AI 辅助开发。** 当前版本为 2.0.1，面向 Windows x64。与游戏厂商、Steam、Nexus Mods 或模型服务商没有官方隶属关系。
 
-**[下载 ModDeck 2.0.1 · Windows x64](https://github.com/TANSHUIXIAOKE/ModDeck/releases/download/v2.0.1/ModDeck-2.0.1-win-x64-net8.zip)**　·　[版本说明和校验文件](https://github.com/TANSHUIXIAOKE/ModDeck/releases/tag/v2.0.1)　·　[图文使用手册](docs/guide.md)　·　[常见问题](docs/help.md)
+**[下载完整版 · Windows x64（推荐，67 MB）](https://github.com/TANSHUIXIAOKE/ModDeck/releases/download/v2.0.1/ModDeck-2.0.1-win-x64-full.zip)**　·　[下载轻量版（4.6 MB）](https://github.com/TANSHUIXIAOKE/ModDeck/releases/download/v2.0.1/ModDeck-2.0.1-win-x64-net8.zip)
 
-轻量包需要 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0) 和 [WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。从旧版升级时，先退出旧版，将新包解压到空文件夹，保留原数据目录。详见[升级步骤](docs/guide.md#从旧版升级)。
+两个包的模组管理和 AI 功能相同，选一个即可。**完整版自带 .NET 10**，解压后直接打开 `ModDeck.exe`。仅在缺少 WebView2 时才需联网运行随包的 `可选组件\MicrosoftEdgeWebview2Setup.exe`。轻量版需要系统已安装 .NET 8 桌面运行时 x64 和 WebView2。
+
+[版本说明和校验文件](https://github.com/TANSHUIXIAOKE/ModDeck/releases/tag/v2.0.1)　·　[从旧版升级](docs/guide.md#从旧版升级)　·　[图文使用手册](docs/guide.md)　·　[常见问题](docs/help.md)
 
 ## 视频导览
 
@@ -32,7 +34,7 @@ Windows 上的游戏模组管理器。选好游戏后，可以在一个窗口里
 
 ## 第一次使用
 
-1. 下载 `ModDeck-2.0.1-win-x64-net8.zip`。GitHub 生成的 Source code 压缩包用于自行编译。测试版未经代码签名，请先核对下方校验值。
+1. 首次使用推荐下载 `ModDeck-2.0.1-win-x64-full.zip`。GitHub 生成的 Source code 压缩包用于自行编译。测试版未经代码签名，请先核对下方校验值。
 2. 把整个 ZIP 解压到可写的空文件夹，建议选空间充足的非系统盘。双击 `ModDeck.exe`。提示缺少运行环境时请看[启动帮助](docs/help.md#启动和解锁)。
 3. 在自己的 Windows 账户里设置至少 6 位的独立口令。请妥善保管，忘记后无法恢复加密配置。
 4. 等待 Steam 游戏库扫描完成。缺少游戏时点“游戏库 → 添加游戏”。再到“设置 → 下载”确认下载位置和浏览器实际保存目录。
@@ -63,13 +65,17 @@ Windows 上的游戏模组管理器。选好游戏后，可以在一个窗口里
 
 ## 核对下载
 
-在 ZIP 所在目录打开 PowerShell，运行以下命令并核对结果。若不一致，请停止运行并从发布页重新获取。
+在 ZIP 所在目录打开 PowerShell，运行与你下载的版本对应的那一行。若结果与下表不一致，请停止运行并从发布页重新获取。
 
 ```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\ModDeck-2.0.1-win-x64-full.zip
 Get-FileHash -Algorithm SHA256 -LiteralPath .\ModDeck-2.0.1-win-x64-net8.zip
 ```
 
-本次公开测试包的 SHA-256 为 `c942e2d9554fd8dc2ca02b3b80eceb987f5344dbdc54ca0863d905584c7cae6a`。
+| 校验文件 | SHA-256 |
+| --- | --- |
+| [完整版](https://github.com/TANSHUIXIAOKE/ModDeck/releases/download/v2.0.1/SHA256SUMS-full.txt) | `db6cc8d1eca4578a0c656c1b1bf4e0db1988460b8a26a735d51781cb9894d58d` |
+| [轻量版](https://github.com/TANSHUIXIAOKE/ModDeck/releases/download/v2.0.1/SHA256SUMS.txt) | `c942e2d9554fd8dc2ca02b3b80eceb987f5344dbdc54ca0863d905584c7cae6a` |
 
 ## 文档与反馈
 
