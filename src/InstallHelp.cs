@@ -1,10 +1,10 @@
 namespace ModDeck;
 
-public record InstallReport(string Ticket,string Body,string[] Plans,bool Ready);
-public record QuickPreview(List<Preview> Items,bool Immediate,string[] Versions);
+public record InstallReport(string Ticket,string Body,string[] Plans,bool Ready,string AgentBody="");
+public record QuickPreview(List<Preview> Items,bool Immediate,string[] Versions,AgentNeed[]? Needs=null);
 
-// A model can rank these plans, never construct one. Only the local installer
-// determines package IDs, branch prefixes and destinations, and always re-previews.
+// Chat suggestions use these fixed choices. Adaptive trials use a separate
+// consented snapshot and the same native routing and deployment checks.
 public partial class Installer
 {
     record Choice(string Label,(string Key,string Hash)[] Packages,string Branch);
@@ -26,7 +26,7 @@ public partial class Installer
         var groups=new HashSet<string>(StringComparer.Ordinal);
         string? common=null;
         foreach(var path in inputs){
-            if(Match(path,@"^(readme|license|changelog|安装说明|说明)[^/]*\.(txt|md)$"))continue;
+            if(Match(path,@"^(readme|license|changelog|安装说明|使用说明|操作说明|说明|how to use|usage)[^/]*\.(txt|md)$"))continue;
             if(Ext(path)!=ext)return [];
             var match=Regex.Match(path,@"^((?:[^/]+/)?(?:options?|variants?|alternatives?|choose one|任选|可选|二选一)/)([^/]{1,60}/)(.+)$",RegexOptions.IgnoreCase);
             if(!match.Success||Match(path,@"(?:^|/)(fomod|scripts|bin|mods|archives)(/|$)"))return [];
@@ -51,7 +51,8 @@ public partial class Installer
                 if(game.Id==Catalog.DD&&!Catalog.Ready(game.Rule,game.Root))ids.Add(8);
                 foreach(int id in ids.Distinct()){
                     if(combined.Count>=20||combined.Any(x=>x.Mod==id))continue;
-                    var available=storage.Data.Packs.Where(x=>x.Game==game.Id&&(x.Source=="Nexus Mods"||x.Index.Count>0||Storage.KnownDD2Framework(x))&&x.Mod==id&&x.Cached).ToArray();
+                    if(game.Id==Catalog.DD&&id==30&&combined[i].UsesHotkeys&&ExternalHotkeys(game))continue;
+                    var available=storage.Data.Packs.Where(x=>x.Game==game.Id&&(x.Source=="Nexus Mods"||x.Index.Count>0||Storage.KnownDD2Framework(x)||game.Id==Catalog.DD&&id==30)&&x.Mod==id&&x.Cached).ToArray();
                     if(available.Length==1&&!available[0].Installed)combined.Add(available[0]);
                 }
             }
@@ -85,7 +86,8 @@ public partial class Installer
         int combined=choices.FindIndex(c=>c.Branch==""&&c.Packages.Length>selected.Count);
         if(combined>=0)views=Recheck(game,views[0].Ticket,combined+1);
         var versions=choices.TakeWhile(c=>c.Branch!="").Select(c=>c.Branch.TrimEnd('/')).ToArray();
-        return new(views,combined<0&&SimpleData(game,selected),versions);
+        var gaps=Gaps(game,views.Select(v=>storage.Get(v.Key)).ToList());
+        return new(views,combined<0&&SimpleData(game,selected),versions,gaps);
     }
     public void CommitQuick(Game game,List<Pack> packs,string token){
         RequirePreview(game,token);
@@ -118,7 +120,7 @@ public partial class Installer
         s=Regex.Replace(s,@"https?://\S+|[\w.+-]+@[\w.-]+|\b[A-Za-z0-9_-]{36,}\b","[已隐藏]",RegexOptions.IgnoreCase|RegexOptions.NonBacktracking);
         return s.Length>limit?s[..limit]+"…":s;
     }
-    public InstallReport Report(Game game,string token,bool notes){
+    public InstallReport Report(Game game,string token,bool notes,bool includeInstalled=false){
         RequirePreview(game,token);
         var text=new StringBuilder();
         void Line(string label,string? value,int length=420){
@@ -142,6 +144,8 @@ public partial class Installer
         }
         var labels=choices.Select(x=>Redact(x.Label,160)).ToArray();
         for(int i=0;i<labels.Length;i++)text.AppendLine($"本机可预览方案 {i+1}  "+labels[i]);
-        return new(ticket,text.ToString(),labels,lastPreview.All(x=>x.Error=="")||choices.Count>1);
+        if(includeInstalled)text.AppendLine(ModInventory.Describe(ModInventory.Collect([game],storage.Data.Packs),3000));
+        string body=text.ToString();
+        return new(ticket,body,labels,lastPreview.All(x=>x.Error=="")||choices.Count>1,AgentContext(game,body).Text);
     }
 }

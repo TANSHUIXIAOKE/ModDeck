@@ -60,6 +60,7 @@ function assistantTarget(card,id){
  if(!g||!g.rule.folder||!card.domain||g.rule.nexus!==card.domain||id!=='general'&&g.id!==id)return '这款模组对应的游戏不在当前可安装的游戏库里。请先切换或添加游戏。'
  if(!Number.isSafeInteger(card.modId)||card.modId<1||card.canQueue===false||card.game==='2054970'&&card.modId===1)return '这款模组需要在作者页核实，请先查看原页的安装要求。'
  if(card.adultContent&&db.prefs.rating==='standard')return '当前分级设置不包含这款模组，已暂停。'
+ if(db.resume&&!watching.size)return '还有上一次的网页下载。请先在游戏库点「继续上次下载」，继续匹配或结束任务。'
  if(watching.size||transfers)return '另一个下载任务仍在进行。完成后可从卡片继续。'
  return ''
 }
@@ -67,6 +68,10 @@ async function beginAssistantInstall(item,card,id){
  const blocked=assistantTarget(card,id)
  if(blocked){item.reply.answer+='\n\n'+blocked;render();return}
  const origin={item,chat:id,game:card.game}
+ if(!db.packs.some(p=>p.game===card.game&&p.mod===card.modId&&(p.installed||p.cached))){
+   await trackTask(card.game,[],'resolve',card.modId)
+   if(page!=='ai'||chatId!==id||item.stopped)return
+ }
  return resolve(card.modId,'',card.game,true,origin)
 }
 async function routeAssistantInstall(t,id,msg,route){

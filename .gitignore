@@ -13,6 +13,7 @@
 /src/*
 !/src/*.cs
 !/src/Gate.xaml
+!/src/LockPanel.xaml
 !/src/deck.ico
 !/src/ModDeck.csproj
 !/src/ui/

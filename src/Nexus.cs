@@ -27,11 +27,15 @@ public class Preferences
         _=>""
     };
     public string DownloadFolder {get;set;}="";
+    public bool ManualInbox {get;set;}
+    public int IdleMinutes {get;set;}=30;
+    public static bool IsIdleSetting(int minutes)=>minutes is 0 or 5 or 15 or 30 or 60;
+    public bool ShouldLock(long elapsed)=>IdleMinutes!=0&&elapsed>=(IsIdleSetting(IdleMinutes)?IdleMinutes:30)*60000L;
     public string Inbox {get;set;}=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads");
     public static string Lock(string key) => key.Length==0?"":Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(key),null,DataProtectionScope.CurrentUser));
     public static string Unlock(string value)=>value==""?"":Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(value),null,DataProtectionScope.CurrentUser));
     public object View()=>new{Favorites,Libraries,Personal,Rating=Nexus.RatingValue(Rating),Provider,Model=ActiveModel(),CustomModel=Model,DeepSeekModel,OpenAIModel,
-        Endpoint,Inbox,HasKey=Token!="",HasModelKey=ModelKey!="",HasDeepSeek=DeepSeekKey!="",HasOpenAI=OpenAIKey!=""};
+        Endpoint,Inbox,IdleMinutes,HasKey=Token!="",HasModelKey=ModelKey!="",HasDeepSeek=DeepSeekKey!="",HasOpenAI=OpenAIKey!=""};
 }
 public record NexusFile(int FileId,string Name,string Version,long Size,string Ext,int Category,string Scan,string Notes,bool Primary);
 public record Requirement(int Id,string Name,string Notes,bool Optional);
@@ -39,6 +43,7 @@ public record ListedFile(string Path,long Size);
 public record Node(int ModId,string Name,string Notes,bool Optional,bool External,string Url,List<NexusFile> Files,string Warning,bool Main){
     public List<Requirement> Requires {get;init;}=[];
     public string Instructions {get;init;}="";
+    public string AuthorUsage {get;init;}="";
 }
 public record Plan(string Game,List<Node> Nodes,List<string> Warnings);
 public static partial class Nexus
@@ -55,8 +60,8 @@ public static partial class Nexus
     static async Task<JsonElement> Call(string route,string token="",string? query=null,CancellationToken cancel=default){
         using var req=new HttpRequestMessage(query==null?HttpMethod.Get:HttpMethod.Post,Base+route);
         req.Headers.Add("Application-Name","ModDeck");
-        req.Headers.Add("Application-Version","1.8.0");
-        req.Headers.UserAgent.ParseAdd("ModDeck/1.8.0");
+        req.Headers.Add("Application-Version","2.0.1");
+        req.Headers.UserAgent.ParseAdd("ModDeck/2.0.1");
         if(token!="")req.Headers.Add("apikey",Preferences.Unlock(token));
         if(query!=null)req.Content=JsonContent.Create(new {query});
         using var res=await Http.SendAsync(req,cancel);
@@ -229,7 +234,8 @@ public static partial class Nexus
             if(domain=="dragonsdogma2"&&id==1)warn="外部管理工具，需按作者指引单独设置。";
             nodes.RemoveAll(n=>n.Optional&&n.ModId==id);
             nodes.Add(new(id,name,notes,optional,false,ModUrl(domain,id),files.OrderBy(f=>f.Category).ThenByDescending(f=>f.Primary).ThenByDescending(f=>f.FileId).ToList(),warn,depth==0){
-                Requires=requirements,Instructions=Instructions(item.GetProperty("description").ToString())});
+                Requires=requirements,Instructions=Instructions(item.GetProperty("description").ToString()),
+                AuthorUsage=UsageExcerpt(item.GetProperty("description").ToString())});
         }
         await Visit(mod,"#"+mod,"",0,false);
         return new(game.Id,nodes,warnings);

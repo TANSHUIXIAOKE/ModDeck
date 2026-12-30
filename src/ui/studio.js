@@ -3,10 +3,10 @@ function renderPreview(p){
  const meta=pack(p.key)
  const note=[meta?.fileNotes,meta?.instructions,p.readme].filter(Boolean).join('\n\n')
  return `<div class="node"><div class="row between"><b>${esc(p.name)}</b>${meta?.mod?link(nxLink(byId(meta.game),meta.mod),'作者原页'):''}</div>
- ${p.error?`<p class="amber">${esc(p.error)}</p>`:`<div class="row wrap">${pill(p.rule,'purple')}${pill(p.files.length+' 项新增','green')}</div>
+ ${p.error?`<p class="amber">${esc(p.error)}</p>${conflictHelp(p)}`:`<div class="row wrap">${pill(p.rule,'purple')}${pill(p.files.length+' 项新增','green')}</div>
  ${p.checks.map(t=>`<p class="verified">${esc(t)}</p>`).join('')}
  ${p.review.map(t=>`<p class="amber">待确认 · ${esc(t)}</p>`).join('')}
- <details open><summary>包内文件 → 游戏目录</summary><div class="path">${p.files.map((f,i)=>`<div class="mapping"><span>${esc(p.inputs[i])}</span> → ${esc(f.path)}</div>`).join('')}</div></details>
+ <details ${p.files.length<=5?'open':''}><summary>包内文件 → 游戏目录 · ${p.files.length}</summary><div class="path">${p.files.map((f,i)=>`<div class="mapping"><span>${esc(p.inputs[i])}</span> → ${esc(f.path)}</div>`).join('')}</div></details>
  ${p.skipped.length?`<details><summary>不安装的文件 · ${p.skipped.length}</summary><p>${p.skipped.map(esc).join('<br>')}</p></details>`:''}`}
  ${note?`<details open><summary>安装说明摘录 · 请核对原文</summary><pre>${esc(note)}</pre></details>`:''}</div>`
 }

@@ -12,6 +12,8 @@ public class App:Window
 {
     const string Host="https://moddeck.local/";
     readonly WebView2 web=new();
+    readonly LockPanel curtain=new(){Visibility=Visibility.Collapsed};
+    bool concealed;
     readonly Steam steam=new();
     readonly Func<Library>? librarySource;
     readonly Action<string>? testLaunch;
@@ -20,8 +22,10 @@ public class App:Window
     readonly Workshop workshop;
     CancellationTokenSource? writing;
     readonly Dictionary<string,Finder> chats=new();
+    readonly HashSet<string> sharedInventories=new();
     string? pickedRoot;
     CancellationTokenSource? asking;
+    CancellationTokenSource? repairing;
     CancellationTokenSource? searching;
     Library library=new([],[],[]);
     readonly Dictionary<string,Plan> plans=new();
@@ -29,7 +33,12 @@ public class App:Window
     long lastActivity=Environment.TickCount64;
     bool busy;
     CancellationTokenSource? download;
-    readonly Dictionary<string,(string Game,int Mod,DateTime Start)> browserTasks=new();
+    string browserTicket="";
+    DateTime matchUntil;
+    void ActivateMatch(BrowserRequest request){
+        browserTicket=request.Ticket;
+        matchUntil=DateTime.UtcNow.AddMinutes(15);
+    }
     [DllImport("user32.dll")] static extern bool ReleaseCapture();
     [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h,int msg,IntPtr w,IntPtr l);
     [STAThread]public static void Main(){
@@ -45,6 +54,7 @@ public class App:Window
             try{
                 gate.Store!.SetUpWorkspace(Storage.DefaultLocation(AppContext.BaseDirectory,home));
                 gate.Store.InitializeDownloads();
+                gate.Store.BrowserFolder=BrowserFolders.Default();
                 gate.Store.ClearTemporary();
             }catch(Exception e){
                 MessageBox.Show("数据目录准备失败。请关闭旧版本并检查磁盘权限与可用空间。\n"+e.Message,"ModDeck");
@@ -57,18 +67,35 @@ public class App:Window
         }
         catch(Exception){MessageBox.Show("无法启动。请确认当前 Windows 账户有权使用本地应用数据目录，且已安装 WebView2。","ModDeck");}
     }
-    void Lock(){
-        ending=true;
-        Hide();
-        download?.Cancel();
-        writing?.Cancel();
-        asking?.Cancel();
-        searching?.Cancel();
-        if(!busy)Close();
+    void Lock(string reason="已手动锁定"){
+        if(ending)return;
+        repairing?.Cancel();
+        concealed=true;
+        web.Visibility=Visibility.Hidden;
+        web.IsEnabled=false;
+        foreach(var gate in OwnedWindows.OfType<Gate>().ToArray())gate.Close();
+        curtain.Reset(reason);
+        Send(new{eventName="privacyLocked"});
+    }
+    async void Unlock(object sender,RoutedEventArgs args){
+        if(ending||!concealed||!curtain.Go.IsEnabled)return;
+        curtain.Go.IsEnabled=false;
+        var password=Gate.Read(curtain.Entry);
+        try{
+            storage.VerifyPassword(password);
+            concealed=false;lastActivity=Environment.TickCount64;
+            curtain.Visibility=Visibility.Collapsed;
+            web.IsEnabled=true;web.Visibility=Visibility.Visible;web.Focus();
+            Send(new{eventName="privacyUnlocked"});
+        }catch{
+            curtain.Error.Text="口令或账户校验失败，请重新输入。";
+            await Task.Delay(1800);
+            if(!ending)curtain.Entry.Focus();
+        }finally{Array.Clear(password);curtain.Go.IsEnabled=true;}
     }
     void SessionChanged(object sender,SessionSwitchEventArgs e){
         if(e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.ConsoleDisconnect or SessionSwitchReason.RemoteDisconnect)
-            Dispatcher.BeginInvoke(Lock);
+            Dispatcher.BeginInvoke(()=>Lock("Windows 会话已锁定或断开"));
     }
     public App(Storage store,Func<Library>? librarySource=null,Action<string>? testLaunch=null){
         this.librarySource=librarySource;
@@ -87,12 +114,15 @@ public class App:Window
         SourceInitialized+=(_,_)=>Gate.Protect(this);
         var timer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromSeconds(4)};
         timer.Tick+=(_,_)=>{
-            if(!ending&&Environment.TickCount64-lastActivity>=300000)Lock();
+            if(!ending&&!concealed&&storage.Data.Prefs.ShouldLock(Environment.TickCount64-lastActivity))Lock("已闲置 "+storage.Data.Prefs.IdleMinutes+" 分钟");
         };
         timer.Start();
         SystemEvents.SessionSwitch+=SessionChanged;
         web.DefaultBackgroundColor=System.Drawing.Color.FromArgb(255,15,16,21);
-        Content=web;
+        curtain.Go.Click+=Unlock;
+        curtain.Exit.Click+=(_,_)=>Close();
+        curtain.Minimize.Click+=(_,_)=>WindowState=WindowState.Minimized;
+        Content=new System.Windows.Controls.Grid{Children={web,curtain}};
         Loaded+=async(_,_)=>{
             try{
                 var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(storage.Home,"web"));
@@ -126,8 +156,12 @@ public class App:Window
                 web.Source=new Uri(Host+"index.html");
             }catch(Exception){if(!ending)MessageBox.Show("启动失败，请检查 WebView2 运行时。","ModDeck");Close();}
         };
-        Closing+=(_,e)=>{if(busy){e.Cancel=true;download?.Cancel();Send(new {eventName="notice",message="正在完成当前操作，请稍后关闭。"});}};
-        Closed+=(_,_)=>{ending=true;asking?.Cancel();writing?.Cancel();SystemEvents.SessionSwitch-=SessionChanged;timer.Stop();web.Dispose();};
+        Closing+=(_,e)=>{if(busy){
+            e.Cancel=true;download?.Cancel();repairing?.Cancel();
+            const string message="正在完成当前操作，请稍后关闭。";
+            if(concealed)curtain.Error.Text=message;else Send(new {eventName="notice",message});
+        }};
+        Closed+=(_,_)=>{ending=true;curtain.Entry.Clear();asking?.Cancel();writing?.Cancel();searching?.Cancel();SystemEvents.SessionSwitch-=SessionChanged;timer.Stop();web.Dispose();};
     }
     void Send(object response){if(!ending)web.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(response,Storage.Json));}
     void Launch(string target){
@@ -138,7 +172,11 @@ public class App:Window
     Library ScanLibrary()=>librarySource?.Invoke()??steam.Scan(storage.Data.Prefs.Libraries,personal:storage.Data.Prefs.Personal);
     object StateView(bool scan=false){
         if(scan)library=ScanLibrary();
-        return new{library,packs=storage.Data.Packs,prefs=storage.Data.Prefs.View(),catalog=Catalog.Offers,home=storage.Home,downloads=storage.Downloads};
+        return new{library,packs=storage.Data.Packs,resume=storage.Data.Browser?.View(),
+            inventory=ModInventory.Collect(library.Games,storage.Data.Packs),sharedInventories=sharedInventories.ToArray(),
+            tasks=storage.Data.Tasks,history=storage.Data.History,preferences=storage.Data.Preferences,
+            loadouts=storage.Data.Loadouts,undoGames=storage.Data.LastSwitch.Keys,prefs=storage.Data.Prefs.View(),catalog=Catalog.Offers,home=storage.Home,downloads=storage.Downloads,
+            autoInbox=storage.AutomaticInbox,manualInbox=storage.Data.Prefs.ManualInbox};
     }
     async void Receive(object? sender,CoreWebView2WebMessageReceivedEventArgs ev){
         if(ending||!ev.Source.StartsWith(Host,StringComparison.Ordinal))return;
@@ -147,7 +185,11 @@ public class App:Window
             var msg=JsonSerializer.Deserialize<JsonElement>(ev.WebMessageAsJson);
             id=msg.GetProperty("id").GetInt32();
             string action=msg.GetProperty("action").GetString()!;
-            if(action!="pollInbox")lastActivity=Environment.TickCount64;
+            if(concealed){
+                if(action is "ready" or "activity")return;
+                throw new InvalidOperationException("应用已锁定，请解锁后继续。");
+            }
+            if(action is not ("pollInbox" or "recentDownloads"))lastActivity=Environment.TickCount64;
             switch(action){
                 case "min":WindowState=WindowState.Minimized;return;
                 case "max":WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;return;
@@ -156,6 +198,7 @@ public class App:Window
                 case "cancel":download?.Cancel();return;
                 case "stopWriting":writing?.Cancel();return;
                 case "stopChat":asking?.Cancel();return;
+                case "stopAgent":repairing?.Cancel();return;
                 case "lock":Lock();return;
                 case "ready":case "activity":return;
             }
@@ -172,21 +215,107 @@ public class App:Window
         var data=storage.Data;var prefs=data.Prefs;
         string S(string k)=>msg.TryGetProperty(k,out var v)?v.ToString():"";
         int N(string k)=>int.Parse(S(k));
+        string[] Ids(string name)=>msg.TryGetProperty(name,out var a)?a.EnumerateArray().Select(x=>x.ToString()).Distinct().ToArray():[];
         List<Pack> Selected()=>msg.GetProperty("keys").EnumerateArray().Select(x=>storage.Get(x.ToString())).Distinct().ToList();
         Game GameOf(string id)=>library.Games.SingleOrDefault(x=>x.Id==id)??throw new Exception("未检测到游戏，请重新扫描。");
         Game G()=>GameOf(S("game"));
+        string InventoryFor(Game? g)=>ModInventory.Describe(ModInventory.Collect(g==null?library.Games:[g],data.Packs));
         Pack P()=>storage.Get(S("key"));
         switch(action){
             case "state":return StateView();
-            case "clearChat":chats.Remove(S("game"));return null;
+            case "track":{
+                var journey=storage.Track(G(),N("mod"),S("main"),Ids("keys"),S("phase"));
+                return new{journey,state=StateView()};
+            }
+            case "resumeTask":{
+                library=ScanLibrary();
+                var g=G();var key=S("key");
+                var journey=await Task.Run(()=>storage.Resume(g,key));
+                return new{journey,state=StateView()};
+            }
+            case "forgetTask":storage.ForgetTask(S("key"));return StateView();
+            case "clearHistory":{
+                var before=data.History;
+                data.History=before.Where(x=>S("game")!=""&&x.Game!=S("game")).ToList();
+                try{storage.Save();}catch{data.History=before;throw;}
+                return StateView();
+            }
+            case "remember":storage.Remember(G(),S("note"),N("reserve"),S("share")=="True");return StateView();
+            case "usage":{
+                var g=G();var p=P();
+                return await Task.Run(()=>installer.Usage(g,p));
+            }
+            case "explainUsage":{
+                var g=G();var p=P();string approved=S("material");
+                using var cts=new CancellationTokenSource(TimeSpan.FromSeconds(90));
+                repairing=cts;
+                try{
+                    var guide=await Task.Run(()=>installer.Usage(g,p),cts.Token);
+                    cts.Token.ThrowIfCancellationRequested();
+                    return await Nexus.ExplainUsage(guide,approved,prefs,cts.Token);
+                }finally{repairing=null;}
+            }
+            case "refreshUsage":{
+                var g=G();var p=P();var old=p.AuthorUsage;
+                using var cts=new CancellationTokenSource(TimeSpan.FromSeconds(28));
+                p.AuthorUsage=await Nexus.FetchUsage(g,p,prefs.Rating,cts.Token);
+                try{storage.Save();}catch{p.AuthorUsage=old;throw;}
+                return StateView();
+            }
+            case "previewVersion":{
+                library=ScanLibrary();
+                var g=G();var old=P();var next=storage.Get(S("next"));
+                return await Task.Run(()=>installer.PreviewVersion(g,old,next));
+            }
+            case "applyVersion":{
+                library=ScanLibrary();var g=G();
+                await Task.Run(()=>installer.ApplyVersion(g,S("ticket"),S("reviewed")=="True",S("trusted")=="True"));
+                return StateView(true);
+            }
+            case "undoInstall":{
+                library=ScanLibrary();var g=G();
+                await Task.Run(()=>installer.UndoInstall(g,S("key")));
+                return StateView(true);
+            }
+            case "idleLock":{
+                var minutes=N("minutes");
+                if(!Preferences.IsIdleSetting(minutes))throw new InvalidDataException("请选择有效的闲置时间。");
+                var old=prefs.IdleMinutes;prefs.IdleMinutes=minutes;
+                try{storage.Save();}catch{prefs.IdleMinutes=old;throw;}
+                return minutes;
+            }
+            case "clearChat":chats.Remove(S("game"));sharedInventories.Remove(S("game"));return null;
+            case "chatInventory":{
+                string id=S("game");
+                var g=id=="general"?null:G();
+                string body=InventoryFor(g);
+                string target=prefs.Provider+" · "+prefs.ActiveModel()+(prefs.Provider=="custom"?" · "+prefs.Endpoint:"");
+                if(S("mode")=="preview")return new{body,target};
+                if(asking!=null)throw new InvalidOperationException("请先等当前回复完成。");
+                if(S("mode")=="allow"){
+                    if(prefs.ActiveModel()==""||S("target")!=target||S("body")!=body)
+                        throw new InvalidOperationException("清单或模型已变化，请重新查看。");
+                    sharedInventories.Add(id);
+                }else if(S("mode")=="stop"){
+                    sharedInventories.Remove(id);
+                    if(chats.TryGetValue(id,out var previous))previous.ForgetInventory();
+                }else throw new InvalidOperationException("未知清单操作。");
+                return sharedInventories.ToArray();
+            }
             case "chat":{
                 var id=S("game");
                 var g=id=="general"?null:G();
                 if(asking!=null)throw new InvalidOperationException("请先等当前对话完成，或停止回复。");
+                bool share=sharedInventories.Contains(id);
+                if(share!=(S("inventory")=="True"))throw new InvalidOperationException("清单授权已变化，请重新打开对话。");
+                if(share&&busy)throw new InvalidOperationException("正在更新本机记录，请完成后重试。");
+                string inventory=share?InventoryFor(g):"";
+                if(share&&g==null&&library.Games.FirstOrDefault(x=>!x.Tool&&x.Id==S("inventoryFocus")) is Game focus)
+                    inventory+="\n用户刚才在本机查看了这款游戏的清单 "+JsonSerializer.Serialize(Installer.Redact(focus.Rule.Title,90));
                 InstallReport? report=null;
                 if(S("ticket")!=""){
                     if(busy||g==null)throw new InvalidOperationException("请等当前预览完成。");
-                    report=installer.Report(g,S("ticket"),S("notes")=="True");
+                    report=installer.Report(g,S("ticket"),S("notes")=="True",S("includeInstalled")=="True");
                     if(S("report")!=report.Body)throw new InvalidOperationException("本地诊断已变化，请重新核对。");
                 }
                 if(!chats.TryGetValue(id,out var chat))chats[id]=chat=new Finder();
@@ -195,11 +324,13 @@ public class App:Window
                 var connection=new Preferences{Provider=prefs.Provider,Model=prefs.Model,ModelKey=prefs.ModelKey,Endpoint=prefs.Endpoint,Rating=prefs.Rating,
                     DeepSeekKey=prefs.DeepSeekKey,DeepSeekModel=prefs.DeepSeekModel,OpenAIKey=prefs.OpenAIKey,OpenAIModel=prefs.OpenAIModel};
                 try{
+                    var preference=g!=null&&data.Preferences.GetValueOrDefault(g.Id) is {Share:true} memory?memory.Note:"";
                     var reply=await chat.Ask(g,connection,S("text"),N("selected"),cts.Token,
                         message=>Send(new{eventName="chatProgress",game=id,message}),
                         selectedDomain:S("domain"),allowSearch:S("search")=="True",
                         partial:text=>Send(new{eventName="chatText",game=id,text}),diagnosis:report?.Body??"",
-                        prepareInstall:report==null&&S("prepareInstall")=="True");
+                        prepareInstall:report==null&&S("prepareInstall")=="True",preference:preference,inventory:inventory,
+                        reportInventory:report!=null&&S("includeInstalled")=="True");
                     if(report==null||reply.Plan<1||reply.Plan>report.Plans.Length)return reply with{Plan=0};
                     return reply;
                 }
@@ -275,6 +406,25 @@ public class App:Window
             case "password":return new Gate(storage.ConfigHome,storage){Owner=this,WindowStartupLocation=WindowStartupLocation.CenterOwner}.ShowDialog()==true;
             case "clearTemp":return await Task.Run(()=>storage.ClearTemporary());
             case "scan":return StateView(true);
+            case "saveLoadout":installer.SaveLoadout(G(),S("name"),Ids("enabled"));return StateView();
+            case "deleteLoadout":installer.DeleteLoadout(G(),S("preset"));return StateView();
+            case "health":{
+                library=ScanLibrary();
+                var game=G();
+                var rows=await Task.Run(()=>installer.Health(game));
+                return new{rows,state=StateView()};
+            }
+            case "previewSwitch":{
+                library=ScanLibrary();
+                var game=G();string preset=S("preset");
+                return await Task.Run(()=>installer.PreviewSwitch(game,preset));
+            }
+            case "applySwitch":{
+                library=ScanLibrary();
+                var game=G();
+                await Task.Run(()=>installer.ApplySwitch(game,S("ticket"),S("reviewed")=="True",S("trusted")=="True"));
+                return StateView(true);
+            }
             case "pickGame":{
                 var picker=new OpenFolderDialog{Title="选择单个游戏的安装目录（含游戏主程序）"};
                 pickedRoot=null;
@@ -300,7 +450,7 @@ public class App:Window
                     folder&&x.Root.StartsWith(Path.TrimEndingDirectorySeparator(path)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))))
                     throw new Exception("此目录还有由 ModDeck 管理的安装。请先卸载这些模组，以保留恢复能力。");
                 if(folder)prefs.Libraries.Remove(path);
-                else{prefs.Personal.RemoveAll(x=>x.Id==S("value"));prefs.Favorites.Remove(S("value"));chats.Remove(S("value"));}
+                else{prefs.Personal.RemoveAll(x=>x.Id==S("value"));prefs.Favorites.Remove(S("value"));chats.Remove(S("value"));sharedInventories.Remove(S("value"));}
                 storage.Save();return StateView(true);
             }
             case "favorite":
@@ -311,7 +461,7 @@ public class App:Window
                 var picker=new OpenFolderDialog{Title=downloads?"选择 ModDeck 下载目录":inbox?"选择浏览器下载目录":"选择含 steamapps 的 Steam 库目录"};
                 if(picker.ShowDialog(this)==true){
                     if(downloads)storage.ChooseDownloads(picker.FolderName);
-                    else if(inbox)prefs.Inbox=picker.FolderName;
+                    else if(inbox){prefs.Inbox=picker.FolderName;prefs.ManualInbox=true;}
                     else{
                         var path=Steam.LibraryRoot(picker.FolderName);
                         if(!library.Roots.Contains(path,StringComparer.OrdinalIgnoreCase)&&!prefs.Libraries.Contains(path,StringComparer.OrdinalIgnoreCase))prefs.Libraries.Add(path);
@@ -320,6 +470,9 @@ public class App:Window
                 }
                 return StateView(true);
             }case "settings":
+                if(asking!=null)throw new InvalidOperationException("请在本轮回复结束后保存连接设置。");
+                foreach(var id in sharedInventories)if(chats.TryGetValue(id,out var oldChat))oldChat.ForgetInventory();
+                sharedInventories.Clear();
                 prefs.Provider=S("provider") switch{"openai"=>"openai","deepseek"=>"deepseek","custom"=>"custom",_=>"local"};
                 prefs.OpenAIModel=S("openAIModel").Trim();
                 prefs.DeepSeekModel=S("deepSeekModel").Trim();
@@ -387,16 +540,13 @@ public class App:Window
             case "direct":{
                 var game=G();var job=S("key")==""?null:P();
                 var target=DownloadTarget.Parse(game,S("url"),job);
+                if(target.Mod!=0||target.IsFile)storage.CheckSpace(game.Id,storage.Downloads,job?.Size??0);
                 if(!target.IsFile){
-                    var now=DateTime.UtcNow;
-                    Launch(target.Address.AbsoluteUri);
-                    var ticket="";
-                    if(target.Mod!=0){
-                        ticket=job?.Key??"web-"+game.Id+"-"+target.Mod;
-                        foreach(var key in browserTasks.Keys.Where(k=>now-browserTasks[k].Start>TimeSpan.FromMinutes(15)).ToArray())browserTasks.Remove(key);
-                        browserTasks[ticket]=(game.Id,target.Mod,now);
-                    }
-                    return new{external=true,ticket};
+                    if(target.Mod==0){Launch(target.Address.AbsoluteUri);return new{external=true,ticket=""};}
+                    var match=storage.BeginBrowser(game,target.Mod,job,Ids("remaining"),Ids("received"),Ids("install"),S("only")=="True");
+                    try{Launch(target.Address.AbsoluteUri);}catch{storage.ForgetBrowser(match.Ticket);throw;}
+                    ActivateMatch(match);
+                    return new{external=true,ticket=match.Ticket,resume=match.View()};
                 }
                 string temp=storage.Incoming();
                 using var cts=new CancellationTokenSource(TimeSpan.FromMinutes(40));
@@ -423,22 +573,44 @@ public class App:Window
                 finally{download=null;}
                 return StateView();
             }
+            case "resumeMatch":{
+                var task=data.Browser;
+                if(task==null||task.Ticket!=S("key"))throw new InvalidOperationException("任务已结束，请查看下载清单。");
+                storage.CheckBrowser(task,GameOf(task.Game),DateTime.UtcNow);
+                ActivateMatch(task);
+                return task.View();
+            }
+            case "stopMatch":{
+                storage.ForgetBrowser(S("key"));
+                if(S("key")==browserTicket)browserTicket="";
+                return StateView();
+            }
             case "pollInbox":{
-                var requested=msg.GetProperty("keys").EnumerateArray().Select(k=>k.ToString()).ToArray();
-                var done=new List<string>();int count=0;var receivedKeys=new Dictionary<string,string>();
-                foreach(var key in requested){
-                    if(!browserTasks.TryGetValue(key,out var item)||DateTime.UtcNow-item.Start>TimeSpan.FromMinutes(15)){done.Add(key);continue;}
-                    var job=data.Packs.FirstOrDefault(p=>p.Key==key);
-                    if(job?.Cached==true)receivedKeys[key]=job.Key;
-                    if(job?.Cached==true||job==null&&!key.StartsWith("web-")){done.Add(key);continue;}
-                    if(requested.Count(k=>browserTasks.TryGetValue(k,out var other)&&other.Mod==item.Mod)>1)continue;
-                    var game=GameOf(item.Game);
-                    var received=await Task.Run(()=>storage.ReceiveExternal(game,item.Mod,item.Start,job));
-                    if(received==null)continue;
-                    receivedKeys[key]=received.Key;done.Add(key);count++;
-                }
-                foreach(var key in done)browserTasks.Remove(key);
-                return new{count,done,receivedKeys,state=receivedKeys.Count==0?null:StateView()};
+                var task=data.Browser;
+                var requested=Ids("keys");
+                var receivedKeys=new Dictionary<string,string>();
+                if(task==null||browserTicket!=task.Ticket||!requested.Contains(browserTicket)||
+                   DateTime.UtcNow>=matchUntil||task.Expired(DateTime.UtcNow))
+                    return new{count=0,done=requested,receivedKeys,state=StateView()};
+                var game=GameOf(task.Game);
+                var job=storage.CheckBrowser(task,game,DateTime.UtcNow);
+                var received=job?.Cached==true?job:await Task.Run(()=>storage.ReceiveExternal(game,task.Mod,task.Started,job));
+                if(received==null)return new{count=0,done=Array.Empty<string>(),receivedKeys,state=(object?)null};
+                receivedKeys[task.Ticket]=received.Key;
+                storage.ForgetBrowser(task.Ticket);browserTicket="";
+                return new{count=1,done=requested,receivedKeys,state=StateView()};
+            }
+            case "autoInbox":{
+                prefs.ManualInbox=false;
+                if(librarySource==null)storage.BrowserFolder=BrowserFolders.Default();
+                storage.Save();return StateView();
+            }
+            case "recentDownloads":return await Task.Run(()=>storage.RecentDownloads(DateTime.UtcNow));
+            case "takeRecent":{
+                var game=G();string ticket=S("ticket"),job=S("job");
+                var pack=await Task.Run(()=>storage.TakeRecent(game,ticket,job));
+                if(data.Browser?.Ticket==job){storage.ForgetBrowser(job);browserTicket="";}
+                return new{key=pack.Key,state=StateView()};
             }
             case "inbox":{
                 var selected=data.Packs.ToList();
@@ -463,7 +635,20 @@ public class App:Window
                     return StateView();
                 }return null;
             }
-            case "diagnose":return installer.Report(G(),S("ticket"),S("notes")=="True");
+            case "diagnose":return installer.Report(G(),S("ticket"),S("notes")=="True",S("includeInstalled")=="True");
+            case "installAgent":{
+                var game=G();
+                string ticket=S("ticket"),report=S("report"),question=S("question");
+                bool notes=S("notes")=="True";
+                bool includeInstalled=S("includeInstalled")=="True";
+                using var cts=new CancellationTokenSource(TimeSpan.FromMinutes(4));
+                var progress=new Progress<string>(message=>Send(new{eventName="agentProgress",message}));
+                repairing=cts;
+                try{
+                    return await Task.Run(()=>installer.RunAgent(game,ticket,notes,report,question,prefs,cts.Token,
+                        ((IProgress<string>)progress).Report,includeInstalled:includeInstalled));
+                }finally{repairing=null;}
+            }
             case "recheck":{
                 library=ScanLibrary();
                 var game=G();var token=S("ticket");int number=N("plan");
@@ -490,7 +675,11 @@ public class App:Window
                 else await Task.Run(()=>installer.Change(g,packs,S("op")));
                 return StateView(true);
             }
-            case "remove":storage.Remove(P());return StateView();
+            case "remove":{
+                var item=P();
+                if(data.Browser?.Ticket==item.Key)storage.ForgetBrowser(item.Key);
+                storage.Remove(item);return StateView();
+            }
             case "show":{
                 var folder=S("type") switch{"home"=>storage.Home,"cache"=>P().DownloadFolder!=""?P().DownloadFolder:storage.Folder(P()),"downloads"=>Directory.CreateDirectory(storage.Downloads).FullName,"inbox"=>prefs.Inbox,_=>G().Root};
                 if(!Directory.Exists(folder))throw new Exception("尚未找到目录。");

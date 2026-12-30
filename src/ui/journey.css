@@ -1,0 +1,35 @@
+.journeyCard,.firstRun,.keyPanel{padding:14px 16px;background:#211f32;border:1px solid #ab94ff36;border-radius:13px;margin:12px 0;overflow-wrap:anywhere}
+.journeyCard .grow,.firstRun .grow,.opEntry .grow{min-width:130px;overflow-wrap:anywhere}
+.journeyCard b,.firstRun strong{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:min(40vw,470px)}
+.journeyCard p,.firstRun p,.opEntry p,.usage .usageHint,.keyPanel p{font-size:12px;line-height:1.65;margin:3px 0;color:var(--soft)}
+.taskShelf{display:flex;align-items:center;gap:8px;margin:10px 0}
+.taskShelf .journeyCard{flex:1;min-width:0;margin:0}
+.journeyCard details,.usage details{font-size:13px;color:var(--soft);margin:10px 0 0}
+.journeyCard summary,.usage summary{color:#c9baff;cursor:pointer;line-height:2}
+.milestones{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:16px 0}
+.milestones span{padding:6px 0 0;text-align:center;border-top:3px solid #39374b;color:#aaa8bf;font-size:12px}
+.milestones .done{color:#82e3c1;border-color:#60c6ae}.milestones .now{color:#dacfff;border-color:#a689ff}
+.firstRun{background:#142725;border-color:#355e53}
+.firstRun>span{display:grid;place-items:center;width:38px;height:38px;color:#93e4c6;background:#68e1be14;border-radius:11px}
+.firstRun strong{color:#bcf7df}
+.opEntry{padding:13px 2px;border-top:1px solid var(--border);overflow-wrap:anywhere}
+.usage{user-select:text;overflow-wrap:anywhere;padding:4px 8px 2px 1px}
+.usage h3{margin:18px 0 8px}
+.usage p{margin:6px 0;line-height:1.8}
+.usage strong,.usage b{color:#eeeafc}
+.usage .usageHint{margin:12px 0 0}
+.usage .sourceNotes{padding:8px 13px;background:#14151e;border-radius:10px}
+.usage pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;font:inherit;max-height:245px;overflow:auto;margin:5px 0}
+.usage small{display:block;color:#aba7bf}
+.keyPanel{background:linear-gradient(126deg,#292540,#221f34);margin-top:16px}
+.keyLine{padding:11px 0;border-bottom:1px solid #ffffff0c;gap:16px}
+.keyLine kbd{display:inline-block;padding:5px 11px;color:#f0eaff;font:600 14px "Segoe UI";text-align:center;min-width:82px;border-radius:7px;background:#443968;border:1px solid #8874ce;border-bottom:3px solid #7962c3}
+.keyPanel p{margin-top:8px}
+.tinyHow{max-width:100%;white-space:normal;height:auto;min-height:36px;overflow-wrap:anywhere}
+.recent button.jobSide{margin:8px 0 0;color:#c8b9fc;font-size:13px}
+.usage .howHeading{margin-top:14px}
+.usage .howHeading h3{margin:0}
+.usage #guideAnswer{margin:12px 0;background:#28233b;border-radius:10px;padding:12px 15px;line-height:1.75}
+.usage #guideAnswer:before{content:'模型整理 · 请与原文核对';display:block;color:#c7b6ff;font-weight:600;margin-bottom:6px}
+.usage [hidden]{display:none}
+@media(max-width:1000px){.taskShelf{flex-wrap:wrap}.managedList .line{gap:6px;padding-left:12px;padding-right:12px}.managedList .line button{padding:0 8px}.managedList .line .grow{min-width:130px}.taskShelf .journeyCard{min-width:300px}}

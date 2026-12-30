@@ -1,3 +1,8 @@
+.inventoryCard{padding:10px 16px;margin-top:10px}.inventoryCard .grow{min-width:0;overflow-wrap:anywhere}.inventoryCard b{font-size:15px}
+.inventoryRow{border-top:1px solid var(--border);padding:5px 0;margin-top:2px;gap:10px}.inventoryRow strong{font-size:14px;font-weight:550}
+.inventoryRow .sub:empty{display:none}.inventoryCard button,.chatTools button,.inventoryFoot button{font-size:12px;height:30px;padding:0 10px}
+.inventoryList{overflow-wrap:anywhere}.inventoryFoot{margin-top:9px}
+.inventoryPreview summary{cursor:pointer;color:var(--accent);font-size:13px}.inventoryPreview .report{max-height:23vh}.chatTools .pill{overflow:hidden;max-width:155px;text-overflow:ellipsis}
 .conversation{display:flex;flex-direction:column;height:calc(100vh - 114px);max-width:950px;margin:0 auto;gap:12px}
 .transcript{overflow-y:auto;flex:1;scrollbar-gutter:stable;padding:0 12px;min-height:0;user-select:text;overflow-wrap:anywhere}
 .hello{text-align:center;display:flex;align-items:center;justify-content:center;min-height:100%;flex-direction:column;padding:16px 0}

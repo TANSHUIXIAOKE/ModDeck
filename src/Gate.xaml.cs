@@ -40,7 +40,7 @@ public partial class Gate:Window
         Go.Content=change?(active==null?"修改并进入":"保存新口令"):"解锁";
         First.Clear();Again.Clear();Replacement.Clear();Error.Text="";First.Focus();
     }
-    static char[] Read(PasswordBox field){
+    internal static char[] Read(PasswordBox field){
         using var secure=field.SecurePassword;
         IntPtr ptr=Marshal.SecureStringToGlobalAllocUnicode(secure);
         try{var chars=new char[secure.Length];Marshal.Copy(ptr,chars,0,chars.Length);return chars;}

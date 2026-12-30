@@ -4,22 +4,36 @@
 
 Windows 上的游戏模组管理器。选好游戏后，可以在一个窗口里找模组、检查前置、接收下载、预览文件去向，并管理已安装的版本。
 
-**个人兴趣项目，由 AI 辅助开发。** 当前为 1.8.0 测试版，面向 Windows x64。与游戏厂商、Steam、Nexus Mods 或模型服务商没有官方隶属关系。
+**个人兴趣项目，由 AI 辅助开发。** 当前版本为 2.0.1，面向 Windows x64。与游戏厂商、Steam、Nexus Mods 或模型服务商没有官方隶属关系。
 
-**[下载 Windows x64 版](https://github.com/TANSHUIXIAOKE/ModDeck/releases/download/v1.8.0/ModDeck-1.8.0-win-x64.zip)**　·　[版本说明和校验文件](https://github.com/TANSHUIXIAOKE/ModDeck/releases/tag/v1.8.0)　·　[图文使用手册](docs/guide.md)　·　[常见问题](docs/help.md)
+**[下载 ModDeck 2.0.1 · Windows x64](https://github.com/TANSHUIXIAOKE/ModDeck/releases/download/v2.0.1/ModDeck-2.0.1-win-x64-net8.zip)**　·　[版本说明和校验文件](https://github.com/TANSHUIXIAOKE/ModDeck/releases/tag/v2.0.1)　·　[图文使用手册](docs/guide.md)　·　[常见问题](docs/help.md)
+
+轻量包需要 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0) 和 [WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。从旧版升级时，先退出旧版，将新包解压到空文件夹，保留原数据目录。详见[升级步骤](docs/guide.md#从旧版升级)。
 
 ## 视频导览
 
-**[在 B 站观看 1080p 完整版](https://www.bilibili.com/video/BV1982MzmE2L/)**　·　**[下载完整导览（2 分 36 秒，720p，25.3 MB）](https://raw.githubusercontent.com/TANSHUIXIAOKE/ModDeck/video-guide/docs/video/ModDeck-tour-720p.mp4)**　·　[章节时间轴与中文字幕](https://github.com/TANSHUIXIAOKE/ModDeck/tree/video-guide/docs/video)
+**[在 B 站观看 1080p 完整版](https://www.bilibili.com/video/BV1982MzmE2L/)**　·　[下载 720p 视频（25.3 MB）](https://raw.githubusercontent.com/TANSHUIXIAOKE/ModDeck/video-guide/docs/video/ModDeck-tour-720p.mp4)　·　[章节时间轴与中文字幕](https://github.com/TANSHUIXIAOKE/ModDeck/tree/video-guide/docs/video)
 
-以《龙之信条 2》为例，演示逛热门榜、粘贴 N 站链接自动切换游戏、向 AI 描述需求、检查前置和隔离试装。视频为 **2.0.1 功能预览**，使用演示库、模拟榜单与模型回复。当前公开测试版 1.8.0 的部分功能和界面与视频不同。
+以《龙之信条 2》为例，从近 30 天热门榜、粘贴 N 站链接自动切换游戏，到向 AI 描述需求、检查前置和隔离试装。视频录制于 2.0.1 发布前，使用演示库、模拟榜单和模型回复。
 
 [![ModDeck 完整导览，点击在 B 站观看](https://raw.githubusercontent.com/TANSHUIXIAOKE/ModDeck/video-guide/docs/video/cover.png)](https://www.bilibili.com/video/BV1982MzmE2L/)
 
+## 2.0.1 有什么新功能
+
+安装完成点“查看用法”，之后也能在“已安装”里随时查看启动步骤、默认按键、包内说明和作者资料。可以继续未完成的安装，补齐必需前置，按游戏保存偏好，撤回最近安装或切换已下载的关联版本。详见[使用方法](docs/guide.md#装好以后怎么用)和[任务与记录](docs/guide.md#继续安装与撤回)。
+
+安装报错时可以点“让智能体接手”。先核对诊断，再交给模型和本机安装器配合试装。支持选择已下载的前置、整理脚本外层目录、核对附图和多版本资源包。每次最多三轮，最后由你核对清单并确认安装。[查看操作步骤与权限](docs/guide.md#让助手安装)
+
+在“模组助手”问“我装了哪些模组？”即可[查看本机清单](docs/guide.md#模组助手)。可以按游戏查版本和启用状态，直接打开用法。需要模型分析兼容性时，先核对清单并选择是否允许当前对话参考。
+
+![游戏库与常用操作，使用模拟游戏库](docs/library.png)
+
+游戏库显示正在等待的网页下载和本地安装包。在下载行关联已有文件，在安装预览里展开前置关系、查看冲突文件归属。在“已安装”检查文件，按玩法保存启用组合，切换前核对差异。详见[图文手册](docs/guide.md#游戏库快捷操作)和[开发路线](docs/roadmap.md)。
+
 ## 第一次使用
 
-1. 下载 `ModDeck-1.8.0-win-x64.zip`。GitHub 生成的 Source code 压缩包用于自行编译。测试版未经代码签名，请先核对下方校验值。
-2. 把整个 ZIP 解压到可写的文件夹，建议选空间充足的非系统盘。双击 `ModDeck.exe`。包内已带 .NET 运行环境，缺少 WebView2 时请看[启动帮助](docs/help.md#启动和解锁)。
+1. 下载 `ModDeck-2.0.1-win-x64-net8.zip`。GitHub 生成的 Source code 压缩包用于自行编译。测试版未经代码签名，请先核对下方校验值。
+2. 把整个 ZIP 解压到可写的空文件夹，建议选空间充足的非系统盘。双击 `ModDeck.exe`。提示缺少运行环境时请看[启动帮助](docs/help.md#启动和解锁)。
 3. 在自己的 Windows 账户里设置至少 6 位的独立口令。请妥善保管，忘记后无法恢复加密配置。
 4. 等待 Steam 游戏库扫描完成。缺少游戏时点“游戏库 → 添加游戏”。再到“设置 → 下载”确认下载位置和浏览器实际保存目录。
 5. 想先看看效果，可以搜索模组或在创作工作台点“离线试做”。随包的 **帮助与使用说明书.html** 可以离线打开。
@@ -52,10 +66,10 @@ Windows 上的游戏模组管理器。选好游戏后，可以在一个窗口里
 在 ZIP 所在目录打开 PowerShell，运行以下命令并核对结果。若不一致，请停止运行并从发布页重新获取。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\ModDeck-1.8.0-win-x64.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\ModDeck-2.0.1-win-x64-net8.zip
 ```
 
-本次公开测试包的 SHA-256 为 `7584568302ebd207fce61211c6f0140cb28beb1a7f66a6252bda0d9d90834d80`。
+本次公开测试包的 SHA-256 为 `c942e2d9554fd8dc2ca02b3b80eceb987f5344dbdc54ca0863d905584c7cae6a`。
 
 ## 文档与反馈
 

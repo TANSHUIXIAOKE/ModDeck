@@ -36,7 +36,7 @@
    <Button x:Name="SwitchMode" Height="29" HorizontalAlignment="Right" Background="Transparent" Foreground="#BAA3FF" Margin="0,6,0,0" Content="修改口令" Click="ToggleMode"/>
    <TextBlock x:Name="Error" TextWrapping="Wrap" Foreground="#FFB98E" Margin="0,10,0,12"/>
    <Button x:Name="Go" FontWeight="SemiBold" FontSize="15" Height="44" IsDefault="True" Click="Unlock"/>
-   <TextBlock x:Name="Privacy" Margin="0,16,0,0" FontSize="12" Foreground="#9293A8" HorizontalAlignment="Center">当前 Windows 账户专用　·　闲置 5 分钟自动锁定</TextBlock>
+   <TextBlock x:Name="Privacy" Margin="0,16,0,0" FontSize="12" Foreground="#9293A8" HorizontalAlignment="Center">当前 Windows 账户专用　·　锁定后可回到原页面</TextBlock>
  </StackPanel>
  </Border>
 </Window>

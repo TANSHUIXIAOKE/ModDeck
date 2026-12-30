@@ -16,7 +16,7 @@ foreach ($page in 'guide','help') {
     }
     $content += "<section>$html</section>"
 }
-foreach ($name in 'queue','catalog') {
+foreach ($name in 'queue','catalog','library','managed','resume','recent','agent','usage','tasks','inventory') {
     $data = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $docs "$name.png")))
     $content = $content.Replace("src=`"$name.png`"", "src=`"data:image/png;base64,$data`"")
 }
@@ -26,7 +26,7 @@ $document = @"
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'">
-<title>ModDeck 1.8.0 · 帮助与使用说明书</title>
+<title>ModDeck 2.0.1 · 帮助与使用说明书</title>
 <style>
 *{box-sizing:border-box}html{scroll-padding-top:2rem}body{margin:0;background:#f5f5fb;color:#27263b;font:16px/1.85 "Segoe UI","Microsoft YaHei",sans-serif}
 main{display:grid;grid-template-columns:246px minmax(0,1fr);gap:36px;max-width:1180px;margin:auto;padding:32px 22px}
@@ -40,7 +40,7 @@ img{max-width:100%;height:auto;border-radius:12px}table{border-collapse:collapse
 @media(max-width:830px){main{display:block;padding:12px}nav{position:static;max-height:none;margin-bottom:14px}nav a{display:inline-block;margin-right:10px}.level-1{display:block}th,td{padding:7px}section{padding:16px}}
 @media print{body{background:white;font-size:11pt}nav{display:none}main{display:block;padding:0}section{border:0;padding:0}h2,h3{break-after:avoid}tr,img{break-inside:avoid}}
 </style></head>
-<body id="top"><main><nav aria-label="章节导航"><b>ModDeck</b><small>1.8.0　/　Windows x64</small>$navigation</nav><article>$content<a href="#top">返回顶部 ↑</a></article></main></body></html>
+<body id="top"><main><nav aria-label="章节导航"><b>ModDeck</b><small>2.0.1　/　Windows x64</small>$navigation</nav><article>$content<a href="#top">返回顶部 ↑</a></article></main></body></html>
 "@
 foreach ($anchor in [regex]::Matches($document, 'href="#([^"]+)"')) {
     $target = [uri]::UnescapeDataString($anchor.Groups[1].Value)

@@ -63,7 +63,7 @@ public record DownloadTarget(Uri Address, bool IsFile, int Mod=0)
                 var target=Parse(game,link.AbsoluteUri);
                 if(!target.IsFile)throw new InvalidDataException("文件地址已失效，请重新在 N 站确认。");
                 using var request=new HttpRequestMessage(HttpMethod.Get,target.Address);
-                request.Headers.UserAgent.ParseAdd("ModDeck/1.8.0");
+                request.Headers.UserAgent.ParseAdd("ModDeck/2.0.1");
                 using var response=await (client??NoLogin).SendAsync(request,HttpCompletionOption.ResponseHeadersRead,cancel);
                 if((int)response.StatusCode is 301 or 302 or 303 or 307 or 308 && response.Headers.Location is Uri redirect){
                     link=new Uri(link,redirect);continue;
@@ -105,14 +105,20 @@ public partial class Storage
                 &&(forTask==null||f.Length==forTask.Size&&f.Extension.Equals(Path.GetExtension(forTask.Filename),StringComparison.OrdinalIgnoreCase)))
             .Take(2).ToArray();
         if(files.Length!=1)return null;
-        var file=files.Single();
+        return ReceiveFile(game,files.Single(),forTask);
+    }
+    Pack? ReceiveFile(Game game,FileInfo file,Pack? forTask,string ticket=""){
         var inPlace=SameDirectory(file.DirectoryName!,Downloads);
         var temp=inPlace?file.FullName:Incoming();
         try{
             try{
                 using var input=new FileStream(file.FullName,FileMode.Open,FileAccess.Read,FileShare.Read);
+                file.Refresh();
+                if(!file.Exists||file.Attributes.HasFlag(FileAttributes.ReparsePoint)||file.Length<=0||file.Length>Limit
+                    ||ticket!=""&&FileTicket(file)!=ticket)return null;
                 if(inPlace)return AcceptDownload(game,temp,file.Name,forTask,true);
                 if(input.Length!=file.Length)return null;
+                CheckSpace(game.Id,Downloads,file.Length);
                 using var output=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None);
                 input.CopyTo(output);
             }catch(IOException ex)when((ex.HResult&0xffff) is 32 or 33){return null;}

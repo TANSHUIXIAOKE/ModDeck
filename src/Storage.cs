@@ -15,7 +15,10 @@ public class Pack
     public int File {get;set;}
     public string Instructions {get;set;}="";
     public string FileNotes {get;set;}="";
+    public string AuthorUsage {get;set;}="";
+    public string PackageGuide {get;set;}="";
     public List<Requirement> Requires {get;set;}=[];
+    public bool UsesHotkeys {get;set;}
     public List<ListedFile> Index {get;set;}=[];
     public long Size {get;set;}
     public string Filename {get;set;}="";
@@ -36,6 +39,12 @@ public class State
     public string StudioSecret {get;set;}="";
     public Preferences Prefs {get;set;}=new();
     public List<Pack> Packs {get;set;}=[];
+    public BrowserRequest? Browser {get;set;}
+    public List<Loadout> Loadouts {get;set;}=[];
+    public Dictionary<string,LoadoutUndo> LastSwitch {get;set;}=new();
+    public List<Journey> Tasks {get;set;}=[];
+    public List<Operation> History {get;set;}=[];
+    public Dictionary<string,GamePreference> Preferences {get;set;}=new();
 }
 public partial class Storage
 {
@@ -69,21 +78,33 @@ public partial class Storage
     // A user may have the exact package already. Keep its key and provenance.
     // The installer compares the full archive to the index again before staging.
     Pack AttachExisting(Pack old,Pack job){
-        if(old.Installed||old.Mod!=0||job.Game!=old.Game||job.Cached||job.Source!="Nexus Mods"||
+        if(old.Installed||old.Mod!=0&&(old.Mod!=job.Mod||old.File!=0)||job.Game!=old.Game||job.Cached||job.Source!="Nexus Mods"||
            old.Size!=job.Size||!Path.GetExtension(old.Filename).Equals(Path.GetExtension(job.Filename),StringComparison.OrdinalIgnoreCase)||
            job.Game==Catalog.DD&&job.Mod==8&&!KnownDD2Framework(old)&&!IndexedFramework(job)||
            !File.Exists(FileOf(old))||Digest(FileOf(old))!=old.Hash)
             throw new InvalidDataException("相同文件已经入库，无法自动关联。请核对「"+old.Name+"」的版本与来源。");
-        old.Index=job.Index;old.Requires=job.Requires;old.Instructions=job.Instructions;old.FileNotes=job.FileNotes;
+        old.Index=job.Index;old.Requires=job.Requires;old.Instructions=job.Instructions;old.FileNotes=job.FileNotes;old.AuthorUsage=job.AuthorUsage;
         old.Name=job.Name;old.Mod=job.Mod;old.File=job.File;old.Version=job.Version;
-        Data.Packs.Remove(job);Save();return old;
+        Data.Packs.Remove(job);RebindTasks(job,old);MatchDownloads();Save();return old;
     }
     public void MatchDownloads(){
+        foreach(var p in Data.Packs.Where(p=>p.Game==Catalog.DD&&p.Cached)){
+            // Identify previously saved browser packages without claiming a file index or trust.
+            if(p.Mod is 0 or 30&&p.Hash=="B4D67A5DEF09F388E785315D964935242DB8676BC4B5A2535351998A5B580419"){
+                p.Mod=30;
+                if(p.File==0){p.Name="_ScriptCore";p.Version="1.2.08";}
+            }
+            if(p.Mod is 0 or 1642&&p.Hash=="56902A5C0D2D42BD751EF12C79ABD72BFB1DD0BB405E14C49552087F2F40AD7E"){
+                p.Mod=1642;
+                if(p.File==0){p.Name="Fast Travel Anywhere";p.Version="2.6";}
+                Installer.RequireHotkeys(p);
+            }
+        }
         foreach(var p in Data.Packs.Where(p=>!p.Installed&&KnownDD2Framework(p)).ToList()){
             var queued=Data.Packs.FirstOrDefault(x=>x!=p&&x.Game==p.Game&&x.Mod==8&&x.File==8118&&x.Size==p.Size&&!x.Cached&&x.Source=="Nexus Mods");
             if(queued!=null){
-                p.Index=queued.Index;p.Requires=queued.Requires;p.Instructions=queued.Instructions;p.FileNotes=queued.FileNotes;
-                Data.Packs.Remove(queued);
+                p.Index=queued.Index;p.Requires=queued.Requires;p.Instructions=queued.Instructions;p.FileNotes=queued.FileNotes;p.AuthorUsage=queued.AuthorUsage;
+                Data.Packs.Remove(queued);RebindTasks(queued,p);
             }
             p.Mod=8;p.File=8118;p.Version="01422";p.Name="REFramework";p.Error="";
         }
@@ -92,9 +113,12 @@ public partial class Storage
         File.WriteAllBytes(Database+".new",vault.Seal(JsonSerializer.SerializeToUtf8Bytes(Data,Json)));
         File.Move(Database+".new",Database,true);
     }
-    public void ChangePassword(ReadOnlySpan<char> current,ReadOnlySpan<char> next){
+    public void VerifyPassword(ReadOnlySpan<char> current){
         using var check=new Vault(current,Database);
         CryptographicOperations.ZeroMemory(check.Open(File.ReadAllBytes(Database)));
+    }
+    public void ChangePassword(ReadOnlySpan<char> current,ReadOnlySpan<char> next){
+        VerifyPassword(current);
         using var fresh=new Vault(next,Database,true);
         var temp=Database+".new";
         File.WriteAllBytes(temp,fresh.Seal(JsonSerializer.SerializeToUtf8Bytes(Data,Json)));
@@ -111,10 +135,11 @@ public partial class Storage
         var pack=old??new Pack{Game=game.Id,Name=node.Name,Source="Nexus Mods",Mod=node.ModId,File=f.FileId,Size=f.Size,Version=f.Version,Filename=$"Nexus-{node.ModId}-{f.FileId}."+ (Regex.IsMatch(f.Ext,@"^[a-zA-Z0-9]{1,7}$")?f.Ext:"zip")};
         pack.Requires=node.Requires;
         pack.Instructions=node.Instructions;
+        pack.AuthorUsage=node.AuthorUsage;
         pack.FileNotes=Nexus.Plain(f.Notes);
         if(index!=null)pack.Index=index;
         if(old==null&&pack.Index.Count>0){
-            var found=Data.Packs.Where(p=>p.Game==game.Id&&p.Cached&&!p.Installed&&p.Mod==0&&p.Size==pack.Size&&
+            var found=Data.Packs.Where(p=>p.Game==game.Id&&p.Cached&&!p.Installed&&(p.Mod==0||p.Mod==pack.Mod&&p.File==0)&&p.Size==pack.Size&&
                 p.Source is BrowserSource or DirectSource or "本地导入"&&DownloadTarget.MatchesMod(p.Filename,pack.Mod)&&
                 Path.GetExtension(p.Filename).Equals(Path.GetExtension(pack.Filename),StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
             if(found.Length==1&&(game.Id!=Catalog.DD||pack.Mod!=8||IndexedFramework(pack)))return AttachExisting(found[0],pack);
@@ -126,12 +151,13 @@ public partial class Storage
     static readonly HttpClient Http=new(new HttpClientHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromMinutes(10)};
     public async Task Fetch(Pack p,Offer? offer,Action<long,long> update,CancellationToken cancel){
         if(p.Cached)return;
+        CheckSpace(p.Game,Downloads,p.Size);
         var tmp=Incoming();
         try{
             p.Error="";
             if(offer!=null){
                 using var req=new HttpRequestMessage(HttpMethod.Get,"https://api.github.com/repos/Zharay/DD2-LUAModFixes/git/blobs/"+offer.GitId);
-                req.Headers.UserAgent.ParseAdd("ModDeck/1.0");
+                req.Headers.UserAgent.ParseAdd("ModDeck/2.0.1");
                 using var result=await Http.SendAsync(req,cancel);
                 result.EnsureSuccessStatusCode();
                 var json=JsonSerializer.Deserialize<JsonElement>(await result.Content.ReadAsStringAsync(cancel));
@@ -156,6 +182,7 @@ public partial class Storage
             var hash=Digest(tmp);
             StoreDownload(p,tmp,p.Filename);
             p.Hash=hash;p.Size=new FileInfo(FileOf(p)).Length;
+            MatchDownloads();
         }catch(Exception e){p.Error=e is OperationCanceledException?"已取消或超时":e.Message;throw;}
         finally {if(File.Exists(tmp))File.Delete(tmp);Save();}
     }
@@ -171,6 +198,7 @@ public partial class Storage
             return old;
         }
         var p=forTask??new Pack{Game=g.Id,Name=Path.GetFileNameWithoutExtension(file)};
+        if(!SameDirectory(info.DirectoryName!,Downloads))CheckSpace(g.Id,forTask==null?Home:Downloads,info.Length);
         if(SameDirectory(info.DirectoryName!,Downloads)){
             p.Filename=info.Name;p.DownloadFolder=Downloads;
             _=FileOf(p);
@@ -195,6 +223,6 @@ public partial class Storage
         if(p.Installed)throw new Exception("请先卸载模组。");
         ClearStage(p);
         if(p.DownloadFolder==""&&p.Cached&&System.IO.File.Exists(FileOf(p)))System.IO.File.Delete(FileOf(p));
-        Data.Packs.Remove(p);Save();
+        Data.Packs.Remove(p);Data.Tasks.RemoveAll(j=>j.Items.Any(row=>row.Key==p.Key));Save();
     }
 }

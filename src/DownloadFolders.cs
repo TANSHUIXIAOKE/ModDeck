@@ -51,10 +51,14 @@ public partial class Storage
     }
     public IEnumerable<FileInfo> InboxFiles(){
         var inbox=Data.Prefs.Inbox;
-        foreach(var dir in new[]{Downloads,inbox}.Where(Directory.Exists).Select(Path.TrimEndingDirectorySeparator).Distinct(StringComparer.OrdinalIgnoreCase)){
+        foreach(var dir in new[]{Downloads,inbox,AutomaticInbox}.Where(Directory.Exists).Select(Path.TrimEndingDirectorySeparator).Distinct(StringComparer.OrdinalIgnoreCase)){
             var folder=new DirectoryInfo(dir);
-            if(folder.Attributes.HasFlag(FileAttributes.ReparsePoint))continue;
-            foreach(var file in folder.EnumerateFiles()){
+            FileInfo[] files;
+            try{
+                if(folder.Attributes.HasFlag(FileAttributes.ReparsePoint))continue;
+                files=folder.GetFiles("*",new EnumerationOptions{IgnoreInaccessible=true,AttributesToSkip=FileAttributes.ReparsePoint});
+            }catch(Exception ex)when(ex is IOException or UnauthorizedAccessException){continue;}
+            foreach(var file in files){
                 if(!file.Attributes.HasFlag(FileAttributes.ReparsePoint)&&file.Length>0&&file.Length<=Limit&&
                    Regex.IsMatch(file.Extension,@"^\.(zip|7z|rar)$",RegexOptions.IgnoreCase))yield return file;
             }
